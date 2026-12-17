@@ -4,6 +4,8 @@ This file records user-facing UX-Proto changes.
 
 ## Unreleased
 
+- Dashboard: add a project search box (filters by name or slug as you type; `/` focuses it, Esc or × clears it, empty-result state offers "Clear search" / "Include deleted").
+
 - Fix `public_url` (returned by the API, the dashboard's external link, and
   the MCP server's `get_project_url`): it was still computing the legacy
   monolith's `ux-proto--<slug>.app.{AW_DOMAIN}` child-subdomain scheme, which

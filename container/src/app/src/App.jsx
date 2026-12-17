@@ -1,4 +1,4 @@
-import { useEffect, useState, useCallback } from 'react'
+import { useEffect, useState, useCallback, useRef } from 'react'
 
 // No router dependency — just two views (dashboard grid, project frame),
 // switched on window.location.pathname + history.pushState.
@@ -60,9 +60,9 @@ function ProjectFrame({ slug, onBack }) {
     setVersion(v)
     // Persisted, not just local iframe state — this is what makes the
     // external public_url follow the picker instead of always meaning
-    // "latest" (Frederico: "quando ele trocar, ele também troca na URL
-    // principal, se eu abrir externo, eu estou assistindo a versão do
-    // snapshot selecionada").
+    // "latest" (Frederico: "when it changes, it also changes on the main
+    // URL; if I open it externally, I'm watching the selected snapshot's
+    // version").
     fetch(`/api/projects/${slug}/selected_version`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -131,6 +131,26 @@ function ProjectFrame({ slug, onBack }) {
 function Dashboard({ onOpen }) {
   const [projects, setProjects] = useState([])
   const [includeDeleted, setIncludeDeleted] = useState(false)
+  const [query, setQuery] = useState('')
+  const searchRef = useRef(null)
+  const needle = query.trim().toLowerCase()
+  const visibleProjects = needle
+    ? projects.filter((p) => `${p.name} ${p.slug}`.toLowerCase().includes(needle))
+    : projects
+
+  // "/" focuses the search box (unless already typing in a field)
+  useEffect(() => {
+    function onKey(e) {
+      const t = e.target
+      const typing = t && (t.tagName === 'INPUT' || t.tagName === 'TEXTAREA' || t.tagName === 'SELECT' || t.isContentEditable)
+      if (e.key === '/' && !typing && !e.metaKey && !e.ctrlKey && !e.altKey) {
+        e.preventDefault()
+        searchRef.current?.focus()
+      }
+    }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [])
   const [creating, setCreating] = useState(false)
   const [newName, setNewName] = useState('')
   const [error, setError] = useState(null)
@@ -234,16 +254,16 @@ function Dashboard({ onOpen }) {
             onSubmit={createProject}
             className="mb-6 bg-neutral-900/80 border border-white/10 rounded-lg p-4"
           >
-            <label className="block text-xs font-semibold text-neutral-500 mb-1.5">Nome do projeto</label>
+            <label className="block text-xs font-semibold text-neutral-500 mb-1.5">Project name</label>
             <input
               autoFocus
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="ex: checkout-flow-v3"
+              placeholder="e.g. checkout-flow-v3"
               className="w-full bg-neutral-950 border border-white/10 rounded-md px-3 py-2 text-sm outline-none placeholder:text-neutral-600 mb-4"
             />
 
-            <label className="block text-xs font-semibold text-neutral-500 mb-2">Começar a partir de</label>
+            <label className="block text-xs font-semibold text-neutral-500 mb-2">Start from</label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
               <button
                 type="button"
@@ -256,7 +276,7 @@ function Dashboard({ onOpen }) {
               >
                 <div className="text-lg mb-1">⬜</div>
                 <div className="text-xs font-semibold">Blank</div>
-                <div className="text-[11px] text-neutral-500">Scaffold vazio</div>
+                <div className="text-[11px] text-neutral-500">Empty scaffold</div>
               </button>
               {templates.map((t) => {
                 const versions = templateVersions[t.slug] || []
@@ -297,12 +317,12 @@ function Dashboard({ onOpen }) {
               })}
             </div>
             <p className="text-[11px] text-neutral-600 italic mb-4">
-              O projeto grava a versão exata usada — versões futuras do template nunca afetam projetos já criados.
+              The project records the exact version used — future template versions never affect projects already created.
             </p>
 
             <div className="flex items-center gap-2">
               <button type="submit" className="text-sm px-3 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-500">
-                Criar projeto
+                Create project
               </button>
               <button
                 type="button"
@@ -316,15 +336,44 @@ function Dashboard({ onOpen }) {
         )}
         {error && <p className="text-sm text-red-400 mb-4">{error}</p>}
 
-        <label className="flex items-center gap-2 text-xs text-neutral-500 mb-4 cursor-pointer w-fit">
-          <input
-            type="checkbox"
-            checked={includeDeleted}
-            onChange={(e) => setIncludeDeleted(e.target.checked)}
-            className="accent-indigo-500"
-          />
-          show deleted
-        </label>
+        <div className="flex flex-wrap items-center gap-x-4 gap-y-2 mb-4">
+          <div className="relative flex-1 min-w-[220px]">
+            <input
+              ref={searchRef}
+              type="search"
+              value={query}
+              onChange={(e) => setQuery(e.target.value)}
+              onKeyDown={(e) => { if (e.key === 'Escape') { setQuery(''); e.currentTarget.blur() } }}
+              placeholder="Search projects by name…  ( / )"
+              aria-label="Search projects by name"
+              className="w-full min-h-[44px] bg-neutral-900 border border-white/10 focus:border-indigo-500/60 rounded-lg pl-3 pr-11 text-sm outline-none placeholder:text-neutral-600 [&::-webkit-search-cancel-button]:hidden"
+            />
+            {query && (
+              <button
+                type="button"
+                onClick={() => { setQuery(''); searchRef.current?.focus() }}
+                aria-label="Clear search"
+                className="absolute right-0 top-0 h-full w-11 text-neutral-400 hover:text-white text-lg"
+              >
+                ×
+              </button>
+            )}
+          </div>
+          <label className="flex items-center gap-2 text-xs text-neutral-500 cursor-pointer min-h-[44px]">
+            <input
+              type="checkbox"
+              checked={includeDeleted}
+              onChange={(e) => setIncludeDeleted(e.target.checked)}
+              className="accent-indigo-500"
+            />
+            show deleted
+          </label>
+        </div>
+        {query.trim() && projects.length > 0 && (
+          <p className="text-xs text-neutral-500 mb-3" role="status" aria-live="polite">
+            {visibleProjects.length} of {projects.length} project{projects.length > 1 ? 's' : ''}
+          </p>
+        )}
 
         {projects.length === 0 && (
           <div className="text-center text-neutral-600 py-20 text-sm">
@@ -332,8 +381,33 @@ function Dashboard({ onOpen }) {
           </div>
         )}
 
+        {projects.length > 0 && visibleProjects.length === 0 && (
+          <div className="text-center text-neutral-500 py-16 text-sm">
+            No project matches “{query.trim()}”.{' '}
+            {!includeDeleted && 'Deleted projects are hidden. '}
+            <div className="mt-3 flex items-center justify-center gap-3">
+              <button
+                type="button"
+                onClick={() => setQuery('')}
+                className="min-h-[44px] px-4 rounded-md border border-white/10 hover:bg-white/5 text-neutral-200"
+              >
+                Clear search
+              </button>
+              {!includeDeleted && (
+                <button
+                  type="button"
+                  onClick={() => setIncludeDeleted(true)}
+                  className="min-h-[44px] px-4 rounded-md border border-white/10 hover:bg-white/5 text-neutral-200"
+                >
+                  Include deleted
+                </button>
+              )}
+            </div>
+          </div>
+        )}
+
         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-          {projects.map((p) => (
+          {visibleProjects.map((p) => (
             <div
               key={p.id}
               onClick={() => p.status === 'active' && onOpen(p.slug)}
@@ -372,7 +446,7 @@ function Dashboard({ onOpen }) {
                 onClick={(e) => e.stopPropagation()}
                 className="block text-xs text-indigo-400/80 hover:text-indigo-300 hover:underline mt-1 truncate"
               >
-                Abrir em nova aba ↗
+                Open in new tab ↗
               </a>
               <div className="flex items-center justify-between mt-4">
                 <span className="text-[11px] text-neutral-600">

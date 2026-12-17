@@ -60,9 +60,9 @@ function ProjectFrame({ slug, onBack }) {
     setVersion(v)
     // Persisted, not just local iframe state — this is what makes the
     // external public_url follow the picker instead of always meaning
-    // "latest" (Frederico: "quando ele trocar, ele também troca na URL
-    // principal, se eu abrir externo, eu estou assistindo a versão do
-    // snapshot selecionada").
+    // "latest" (Frederico: "when it changes, it also changes on the main
+    // URL; if I open it externally, I'm watching the selected snapshot's
+    // version").
     fetch(`/api/projects/${slug}/selected_version`, {
       method: 'PUT',
       headers: { 'Content-Type': 'application/json' },
@@ -254,16 +254,16 @@ function Dashboard({ onOpen }) {
             onSubmit={createProject}
             className="mb-6 bg-neutral-900/80 border border-white/10 rounded-lg p-4"
           >
-            <label className="block text-xs font-semibold text-neutral-500 mb-1.5">Nome do projeto</label>
+            <label className="block text-xs font-semibold text-neutral-500 mb-1.5">Project name</label>
             <input
               autoFocus
               value={newName}
               onChange={(e) => setNewName(e.target.value)}
-              placeholder="ex: checkout-flow-v3"
+              placeholder="e.g. checkout-flow-v3"
               className="w-full bg-neutral-950 border border-white/10 rounded-md px-3 py-2 text-sm outline-none placeholder:text-neutral-600 mb-4"
             />
 
-            <label className="block text-xs font-semibold text-neutral-500 mb-2">Começar a partir de</label>
+            <label className="block text-xs font-semibold text-neutral-500 mb-2">Start from</label>
             <div className="grid grid-cols-2 sm:grid-cols-3 gap-3 mb-4">
               <button
                 type="button"
@@ -276,7 +276,7 @@ function Dashboard({ onOpen }) {
               >
                 <div className="text-lg mb-1">⬜</div>
                 <div className="text-xs font-semibold">Blank</div>
-                <div className="text-[11px] text-neutral-500">Scaffold vazio</div>
+                <div className="text-[11px] text-neutral-500">Empty scaffold</div>
               </button>
               {templates.map((t) => {
                 const versions = templateVersions[t.slug] || []
@@ -317,12 +317,12 @@ function Dashboard({ onOpen }) {
               })}
             </div>
             <p className="text-[11px] text-neutral-600 italic mb-4">
-              O projeto grava a versão exata usada — versões futuras do template nunca afetam projetos já criados.
+              The project records the exact version used — future template versions never affect projects already created.
             </p>
 
             <div className="flex items-center gap-2">
               <button type="submit" className="text-sm px-3 py-1.5 rounded-md bg-indigo-600 hover:bg-indigo-500">
-                Criar projeto
+                Create project
               </button>
               <button
                 type="button"
@@ -446,7 +446,7 @@ function Dashboard({ onOpen }) {
                 onClick={(e) => e.stopPropagation()}
                 className="block text-xs text-indigo-400/80 hover:text-indigo-300 hover:underline mt-1 truncate"
               >
-                Abrir em nova aba ↗
+                Open in new tab ↗
               </a>
               <div className="flex items-center justify-between mt-4">
                 <span className="text-[11px] text-neutral-600">

@@ -38,7 +38,7 @@ _TEMPLATE_INDEX_HTML = """<!doctype html>
 </head>
 <body>
   <h1>{name}</h1>
-  <p>Novo projeto UX-Proto. Edite via MCP (write_file) para começar.</p>
+  <p>New UX-Proto project. Edit via MCP (write_file) to get started.</p>
   <script src="app.js"></script>
 </body>
 </html>

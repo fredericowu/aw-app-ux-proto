@@ -14,7 +14,7 @@
     "disk": "~1.5 GB"
   },
   "runtime": {
-    "image": "ghcr.io/tekflox/aw-app-ux-proto:latest",
+    "image": "ghcr.io/fredericowu/aw-app-ux-proto:latest",
     "port": 10021,
     "resources": {
       "cpus": 1,

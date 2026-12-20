@@ -70,5 +70,5 @@ project's mock backend) plus a Vite/React dashboard, in one image.
   release workflow — every push to `master` runs `tests/validate_manifest.py`
   and bumps/tags a release before opening the marketplace catalog sync PR.
 - `.github/workflows/build.yml` builds `container/Dockerfile` and pushes
-  `ghcr.io/tekflox/aw-app-ux-proto:latest` (+ version + SHA tags) on release
+  `ghcr.io/fredericowu/aw-app-ux-proto:latest` (+ version + SHA tags) on release
   bump commits, or on demand via `workflow_dispatch`.

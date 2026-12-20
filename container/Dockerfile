@@ -10,7 +10,7 @@
 # behavior is otherwise unchanged: the same entrypoint.sh runs uvicorn +
 # `vite --host` inside the container.
 #
-# Published by .github/workflows/build.yml as ghcr.io/tekflox/aw-app-ux-proto:latest.
+# Published by .github/workflows/build.yml as ghcr.io/fredericowu/aw-app-ux-proto:latest.
 FROM python:3.13-slim
 
 # System deps — git for any pip-from-git, curl for healthchecks, nodejs for

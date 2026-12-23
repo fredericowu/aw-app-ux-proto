@@ -42,7 +42,9 @@ from pydantic import BaseModel
 import db
 import projects_fs
 import templates_fs
+import httpx
 from renderer import inject_base, renderer, strip_scripts
+from snapshot_assets import resolve_in_app_path
 from supervisor import BackendSupervisor
 
 app = FastAPI(title="UX-Proto")
@@ -484,6 +486,23 @@ class _ScreenshotIn(BaseModel):
     timeout_seconds: float = 20.0
 
 
+def _make_asset_resolver(slug: str, base: str):
+    """Answers the captured project's own sub-resource requests in-process
+    through this app's own routes, so the renderer never needs an identity
+    to fetch them from the public (auth-required) URL."""
+
+    async def resolver(request):
+        path = resolve_in_app_path(request.url, request.method, request.resource_type, slug, base)
+        if path is None:
+            return None
+        transport = httpx.ASGITransport(app=app)
+        async with httpx.AsyncClient(transport=transport, base_url="http://in-app.local") as client:
+            resp = await client.get(path)
+        return resp.status_code, resp.headers.get("content-type", ""), resp.content
+
+    return resolver
+
+
 @app.post("/api/projects/{slug}/screenshot")
 async def screenshot(slug: str, body: _ScreenshotIn):
     _require_project(slug)
@@ -495,13 +514,14 @@ async def screenshot(slug: str, body: _ScreenshotIn):
         # there's no CORS/taint restriction to work around at all).
         snap = await _capture_faithful_snapshot(slug, body.timeout_seconds)
         html = inject_base(strip_scripts(snap["html"]), snap["base"])
+        resolver = _make_asset_resolver(slug, snap["base"])
         if body.viewport_only:
             png_bytes = await renderer.render(
                 html, snap["width"], snap["height"], full_page=False,
-                scroll_to=(snap["scrollX"], snap["scrollY"]),
+                scroll_to=(snap["scrollX"], snap["scrollY"]), resolver=resolver,
             )
         else:
-            png_bytes = await renderer.render(html, snap["width"], snap["height"], full_page=True)
+            png_bytes = await renderer.render(html, snap["width"], snap["height"], full_page=True, resolver=resolver)
     else:
         code = _screenshot_eval_code(body.selector, body.viewport_only)
         resp = await eval_js(slug, _EvalIn(code=code, timeout_seconds=body.timeout_seconds))

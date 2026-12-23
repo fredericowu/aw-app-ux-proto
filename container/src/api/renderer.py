@@ -53,6 +53,33 @@ def inject_base(html: str, base_url: str) -> str:
     return f"<head>{base_tag}</head>{html}"
 
 
+def _make_route_handler(resolver):
+    """Route handler: ``resolver(request) -> (status, content_type, body) | None``.
+    Mapped requests are fulfilled from inside the app; everything else
+    continues to the network unchanged. Never raises (a raising handler would
+    hang the request until networkidle times out)."""
+
+    async def handler(route):
+        try:
+            result = await resolver(route.request)
+        except Exception:
+            result = None
+        try:
+            if result is None:
+                await route.continue_()
+            else:
+                status, content_type, body = result
+                headers = {"content-type": content_type} if content_type else {}
+                await route.fulfill(status=status, headers=headers, body=body)
+        except Exception:
+            try:
+                await route.continue_()
+            except Exception:
+                pass
+
+    return handler
+
+
 class SnapshotRenderer:
     """Lazy-launched, persistent, idle-reaped headless Chromium — launching
     a fresh browser process per screenshot would make every capture pay a
@@ -74,12 +101,15 @@ class SnapshotRenderer:
     async def render(
         self, html: str, width: int, height: int, full_page: bool,
         scroll_to: tuple[int, int] | None = None,
+        resolver=None,
     ) -> bytes:
         async with self._lock:  # one page at a time — simplicity over throughput for a dev tool
             browser = await self._ensure_browser()
             self._last_used = time.time()
             page = await browser.new_page(viewport={"width": width, "height": height})
             try:
+                if resolver is not None:
+                    await page.route("**/*", _make_route_handler(resolver))
                 await page.set_content(html, wait_until="networkidle")
                 if scroll_to is not None:
                     # Reproduces the live tab's own scroll position — set_content
